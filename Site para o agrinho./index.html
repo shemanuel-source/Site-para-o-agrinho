@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz - Agro Forte, Futuro Sustentável</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-image: url('fundo.jpg');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            color: #333;
+        }
+
+        /* Camada de sobreposição para garantir contraste */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.4);
+            z-index: -1;
+        }
+
+        .quiz-container {
+            background-color: rgba(255, 255, 255, 0.95);
+            max-width: 700px;
+            width: 100%;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            text-align: center;
+            border-top: 8px solid #2e7d32;
+        }
+
+        h1 {
+            color: #1b5e20;
+            font-size: 24px;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .subtitle {
+            color: #555;
+            font-size: 16px;
+            margin-bottom: 25px;
+            font-style: italic;
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 8px;
+            background-color: #e0e0e0;
+            border-radius: 4px;
+            margin-bottom: 25px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background-color: #4caf50;
+            transition: width 0.3s ease;
+        }
+
+        .question-counter {
+            font-size: 14px;
+            color: #666;
+            text-align: right;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .question-text {
+            font-size: 18px;
+            font-weight: 600;
+            color: #212121;
+            margin-bottom: 25px;
+            text-align: left;
+            line-height: 1.5;
+        }
+
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+
+        .option-btn {
+            background-color: #f5f5f5;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 14px 20px;
+            font-size: 15px;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            outline: none;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            background-color: #e8f5e9;
+            border-color: #a5d6a7;
+            transform: translateY(-2px);
+        }
+
+        .option-btn:disabled {
+            cursor: not-allowed;
+        }
+
+        /* Cores de feedback */
+        .option-btn.correct {
+            background-color: #c8e6c9 !important;
+            border-color: #4caf50 !important;
+            color: #1b5e20 !important;
+            font-weight: bold;
+        }
+
+        .option-btn.incorrect {
+            background-color: #ffcdd2 !important;
+            border-color: #f44336 !important;
+            color: #b71c1c !important;
+        }
+
+        .btn-action {
+            background-color: #2e7d32;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 14px 30px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+            display: none;
+            margin: 0 auto;
+            text-transform: uppercase;
+        }
+
+        .btn-action:hover {
+            background-color: #1b5e20;
+        }
+
+        /* Tela Inicial e Final */
+        .screen {
+            display: none;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        .start-btn {
+            background-color: #2e7d32;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 16px 40px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 20px;
+            text-transform: uppercase;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .start-btn:hover {
+            background-color: #1b5e20;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+        }
+
+        .result-score {
+            font-size: 48px;
+            font-weight: bold;
+            color: #2e7d32;
+            margin: 20px 0;
+        }
+
+        .result-msg {
+            font-size: 18px;
+            margin-bottom: 30px;
+            color: #424242;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Elementos de Áudio Ocultos -->
+    <audio id="sound-correct" src="certo.mp3" preload="auto"></audio>
+    <audio id="sound-incorrect" src="errado.mp3" preload="auto"></audio>
+
+    <div class="quiz-container">
+        
+        <!-- TELA INICIAL -->
+        <div id="start-screen" class="screen active">
+            <h1>Agro Forte, Futuro Sustentável</h1>
+            <p class="subtitle">Equilíbrio entre Produção e Meio Ambiente</p>
+            <p style="font-size: 16px; margin-bottom: 25px; color: #555; line-height: 1.6;">
+                Bem-vindo ao nosso Quiz! Teste seus conhecimentos sobre as práticas e tecnologias que unem a alta produtividade do campo à preservação dos recursos naturais do nosso planeta.
+            </p>
+            <button class="start-btn" onclick="startQuiz()">Iniciar Quiz</button>
+        </div>
+
+        <!-- TELA DO JOGO -->
+        <div id="quiz-screen" class="screen">
+            <h1 style="font-size: 20px;">Agro Forte, Futuro Sustentável</h1>
+            <div class="question-counter">Questão <span id="current-q-num">1</span> de 15</div>
+            <div class="progress-bar-container">
+                <div id="progress-bar" class="progress-bar"></div>
+            </div>
+            
+            <div id="question-text" class="question-text">Carregando pergunta...</div>
+            
+            <div id="options-container" class="options-container">
+                <!-- As opções serão geradas dinamicamente via JS -->
+            </div>
+            
+            <button id="next-btn" class="btn-action" onclick="nextQuestion()">Próxima Pergunta</button>
+        </div>
+
+        <!-- TELA DE RESULTADOS -->
+        <div id="result-screen" class="screen">
+            <h1>Resultado do Quiz</h1>
+            <p class="subtitle">Sua pontuação final</p>
+            <div id="result-score" class="result-score">0 / 15</div>
+            <div id="result-msg" class="result-msg">Carregando desempenho...</div>
+            <button class="start-btn" onclick="restartQuiz()">Refazer Quiz</button>
+        </div>
+
+    </div>
+
+    <script>
+        // Banco de dados com as 15 perguntas sobre Agro Sustentável
+        const quizData = [
+            {
+                question: "1. O que significa a sigla ILPF dentro do contexto de agricultura sustentável?",
+                options: [
+                    "Indústria de Lavoura com Produtos Fertilizantes",
+                    "Integração Lavoura-Pecuária-Floresta",
+                    "Instituição Local de Preservação da Fauna",
+                    "Irrigação Linear por Pivô Fixo"
+                ],
+                correct: 1
+            },
+            {
+                question: "2. Qual é o principal objetivo da Agricultura de Precisão?",
+                options: [
+                    "Aumentar o tamanho físico das propriedades rurais agrícolas",
+                    "Substituir completamente a mão de obra humana por robôs",
+                    "Otimizar o uso de insumos e recursos com base em dados detalhados e geolocalizados",
+                    "Utilizar a mesma quantidade de fertilizante em toda a extensão do território nacional"
+                ],
+                correct: 2
+            },
+            {
+                question: "3. Como o Sistema de Plantio Direto (SPD) contribui diretamente para a conservação do solo?",
+                options: [
+                    "Evita a erosão ao manter o solo coberto por palhada e sem revolvimento",
+                    "Exige a queima controlada dos restos vegetais antes da semeadura",
+                    "Aumenta a necessidade de irrigação diária nas plantações",
+                    "Elimina a necessidade de rotação de culturas na propriedade"
+                ],
+                correct: 0
+            },
+            {
+                question: "4. Qual é o papel dos bioinsumos na produção agrícola moderna?",
+                options: [
+                    "Aumentar a dependência exclusiva de adubos puramente sintéticos",
+                    "Substituir ferramentas digitais como o GPS e os drones de monitoramento",
+                    "Promover o crescimento de plantas e o controle de pragas usando microrganismos e matéria orgânica",
+                    "Mudar a coloração dos frutos para torná-los mais chamativos comercialmente"
+                ],
+                correct: 2
+            },
+            {
+                question: "5. Em que consiste a prática de Rotação de Culturas?",
+                options: [
+                    "Girar o maquinário agrícola dentro da lavoura para evitar o desgaste dos pneus",
+                    "Alternar de forma planejada diferentes espécies vegetais em uma mesma área a cada ciclo",
+                    "Mudar a fazenda de local de tempos em tempos para descansar a região",
+                    "Plantar exclusivamente a mesma cultura ano após ano para especializar a terra"
+                ],
+                correct: 1
+            },
+            {
+                question: "6. Qual das seguintes técnicas de irrigação é amplamente reconhecida pela alta eficiência e economia de água?",
+                options: [
+                    "Irrigação por gotejamento",
+                    "Alagamento contínuo do solo",
+                    "Aspersão convencional de alta pressão sem controle de vento",
+                    "Uso de canais abertos com evaporação livre"
+                ],
+                correct: 0
+            },
+            {
+                question: "7. O Código Florestal Brasileiro prevê duas áreas fundamentais de conservação dentro das propriedades privadas rurais. Quais são?",
+                options: [
+                    "Área de Cultivo Intenso e Zona de Manejo Químico",
+                    "Reserva Legal (RL) e Área de Preservação Permanente (APP)",
+                    "Distrito Industrial Verde e Perímetro Urbano de Apoio",
+                    "Santuário Biológico Municipal e Cinturão de Pastagem"
+                ],
+                correct: 1
+            },
+            {
+                question: "8. O que define o Manejo Integrado de Pragas (MIP)?",
+                options: [
+                    "A aplicação massiva e preventiva de defensivos químicos semanalmente",
+                    "A eliminação total de qualquer forma de vida animal nos arredores da fazenda",
+                    "A combinação de técnicas biológicas, culturais e químicas com base no monitoramento para manter pragas abaixo do nível de dano econômico",
+                    "O abandono total da lavoura deixando que a natureza se regule sozinha sem intervenção"
+                ],
+                correct: 2
+            },
+            {
+                question: "9. Qual é o grande benefício ambiental da Fixação Biológica de Nitrogênio (FBN), especialmente em culturas como a soja?",
+                options: [
+                    "Permite que as plantas absorvam nitrogênio do ar através de bactérias simbióticas, reduzindo a necessidade de fertilizantes químicos poluentes",
+                    "Torna as plantas imunes à falta total de luz solar",
+                    "Acelera o amadurecimento dos grãos em até metade do tempo normal",
+                    "Impede o crescimento de quaisquer espécies de ervas daninhas"
+                ],
+                correct: 0
+            },
+            {
+                question: "10. No mercado financeiro do agro sustentável, o que representa o mercado de créditos de carbono?",
+                options: [
+                    "Um imposto obrigatório pago por quem planta árvores nativas",
+                    "Um sistema de recompensa financeira para produtores que evitam emissões ou sequestram gases de efeito estufa na fazenda",
+                    "A venda de carvão vegetal extraído de florestas nativas protegidas",
+                    "Um financiamento exclusivo para a compra de tratores a diesel comum"
+                ],
+                correct: 1
+            },
+            {
+                question: "11. De que maneira o uso de drones auxilia a sustentabilidade no campo?",
+                options: [
+                    "Substituindo a necessidade de tratores para a colheita pesada",
+                    "Espantando aves migratórias de forma agressiva",
+                    "Mapeando com precisão áreas afetadas por pragas ou secas, permitindo a aplicação localizada de recursos e evitando desperdícios",
+                    "Transportando a produção diretamente para os portos de exportação"
+                ],
+                correct: 2
+            },
+            {
+                question: "12. Qual é uma característica fundamental da Agricultura Orgânica?",
+                options: [
+                    "Uso obrigatório de sementes modificadas em laboratório com radiação",
+                    "A não utilização de fertilizantes sintéticos de alta solubilidade e de agrotóxicos químicos no manejo",
+                    "O cultivo realizado apenas em estufas fechadas com luz artificial",
+                    "A proibição do uso de qualquer tipo de água que não seja mineral engarrafada"
+                ],
+                correct: 1
+            },
+            {
+                question: "13. Qual fonte de energia renovável tem ganhado enorme espaço nos telhados de galpões e áreas subutilizadas de fazendas modernas?",
+                options: [
+                    "Energia nuclear compacta",
+                    "Energia termoelétrica a carvão mineral",
+                    "Energia solar fotovoltaica",
+                    "Geradores movidos a óleo combustível pesado"
+                ],
+                correct: 2
+            },
+            {
+                question: "14. O conceito de 'Pegada Hídrica' na produção agrícola serve para medir o quê?",
+                options: [
+                    "A profundidade exata das raízes das plantas em busca de lençóis freáticos",
+                    "O volume total de água doce utilizado direta e indiretamente para produzir determinada quantidade de alimento",
+                    "O tamanho das poças de água formadas após uma chuva forte na fazenda",
+                    "A quantidade de água que vaza dos canos de irrigação estragados"
+                ],
+                correct: 1
+            },
+            {
+                question: "15. Qual é o papel das florestas plantadas (como eucalipto e pinus) na preservação das florestas nativas brasileiras?",
+                options: [
+                    "Elas servem para substituir permanentemente a Floresta Amazônica",
+                    "Elas reduzem a pressão de desmatamento sobre as matas nativas ao fornecer madeira e celulose de fontes renováveis",
+                    "Elas modificam o clima tornando as regiões áridas de forma irreversível",
+                    "Elas impedem que a fauna local transite pelas propriedades rurais"
+                ],
+                correct: 1
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+
+        // Elementos DOM
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const questionTextElement = document.getElementById('question-text');
+        const optionsContainerElement = document.getElementById('options-container');
+        const nextButton = document.getElementById('next-btn');
+        const currentQNumElement = document.getElementById('current-q-num');
+        const progressBar = document.getElementById('progress-bar');
+        const resultScoreElement = document.getElementById('result-score');
+        const resultMsgElement = document.getElementById('result-msg');
+
+        // Elementos de áudio
+        const soundCorrect = document.getElementById('sound-correct');
+        const soundIncorrect = document.getElementById('sound-incorrect');
+
+        // Função para iniciar o quiz
+        function startQuiz() {
+            startScreen.classList.remove('active');
+            resultScreen.classList.remove('active');
+            quizScreen.classList.add('active');
+            currentQuestionIndex = 0;
+            score = 0;
+            showQuestion();
+        }
+
+        // Função para exibir a pergunta atual
+        function showQuestion() {
+            resetState();
+            const currentQuestion = quizData[currentQuestionIndex];
+            
+            // Atualizar contadores e barra de progresso
+            currentQNumElement.innerText = currentQuestionIndex + 1;
+            const progressPercent = ((currentQuestionIndex) / quizData.length) * 100;
+            progressBar.style.width = progressPercent + '%';
+
+            // Definir texto da pergunta
+            questionTextElement.innerText = currentQuestion.question;
+
+            // Criar botões para as opções
+            currentQuestion.options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.innerText = option;
+                button.classList.add('option-btn');
+                button.addEventListener('click', () => selectOption(index, button));
+                optionsContainerElement.appendChild(button);
+            });
+        }
+
+        // Reseta o estado dos botões para a próxima pergunta
+        function resetState() {
+            nextButton.style.display = 'none';
+            optionsContainerElement.innerHTML = '';
+        }
+
+        // Ação ao selecionar uma opção
+        function selectOption(selectedIndex, selectedButton) {
+            const currentQuestion = quizData[currentQuestionIndex];
+            const correctIndex = currentQuestion.correct;
+            const allButtons = optionsContainerElement.querySelectorAll('.option-btn');
+
+            // Desabilitar todos os botões após a escolha
+            allButtons.forEach(button => button.disabled = true);
+
+            if (selectedIndex === correctIndex) {
+                // Resposta Correta
+                selectedButton.classList.add('correct');
+                score++;
+                playSound(soundCorrect);
+            } else {
+                // Resposta Incorreta
+                selectedButton.classList.add('incorrect');
+                // Destacar a correta para o usuário aprender
+                allButtons[correctIndex].classList.add('correct');
+                playSound(soundIncorrect);
+            }
+
+            // Exibir botão para avançar
+            nextButton.style.display = 'block';
+        }
+
+        // Função para tocar os áudios tratando possíveis restrições de navegadores
+        function playSound(audioElement) {
+            audioElement.currentTime = 0; // Reinicia o áudio do começo caso clicado rápido
+            audioElement.play().catch(error => {
+                console.log("O navegador bloqueou a reprodução automática de som inicial. É necessário interagir com a página primeiro.");
+            });
+        }
+
+        // Avança para a próxima pergunta ou mostra resultados
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < quizData.length) {
+                showQuestion();
+            } else {
+                // Atualiza barra para 100% no fim do quiz
+                progressBar.style.width = '100%';
+                showResults();
+            }
+        }
+
+        // Exibe a tela final com feedbacks personalizados
+        function showResults() {
+            quizScreen.classList.remove('active');
+            resultScreen.classList.add('active');
+            
+            resultScoreElement.innerText = `${score} / ${quizData.length}`;
+            
+            let message = "";
+            if (score === 15) {
+                message = "Excelente! Você é um verdadeiro especialista em sustentabilidade e agronegócio moderno. Compreende perfeitamente o equilíbrio indispensável entre produzir e preservar.";
+            } else if (score >= 11) {
+                message = "Muito bom! Você possui ótimos conhecimentos sobre as práticas e tecnologias limpas do campo. Está no caminho certo para promover um futuro sustentável.";
+            } else if (score >= 7) {
+                message = "Bom desempenho! Você conhece alguns conceitos importantes, mas ainda há muito o que aprender sobre as inovações sustentáveis que estão revolucionando o agro brasileiro.";
+            } else {
+                message = "Que tal revisar os conceitos? O equilíbrio entre o meio ambiente e a produção agrícola é vital. Pesquise mais sobre Plantio Direto, ILPF e Bioinsumos e tente novamente!";
+            }
+            
+            resultMsgElement.innerText = message;
+        }
+
+        // Reinicia o quiz do zero
+        function restartQuiz() {
+            startQuiz();
+        }
+    </script>
+</body>
+</html>
